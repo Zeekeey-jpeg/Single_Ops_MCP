@@ -263,7 +263,7 @@ describe("guideline conformance", () => {
     const { buildCatalog } = await import("../src/tools.js");
     expect(toMarkdown({ total: 2, data: [{ id: 1, name: "A|B" }, { id: 2, name: "<b>C</b>" }] })).toContain("| 1 | A\\|B |");
     const cat = buildCatalog([route({}), route({ id: "x", method: "POST", path: "/visits/email", policy: "deny", denyReason: "sends to customers" })]);
-    expect(cat.length).toBe(7);
+    expect(cat.length).toBe(9);
     expect(cat.find((c) => c.route_id === "x")?.kind).toBe("denied");
   });
 });

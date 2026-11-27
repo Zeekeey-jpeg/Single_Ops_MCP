@@ -18381,6 +18381,25 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "line_items_attributes": {
+                "type": "object",
+                "properties": {
+                  "{line_item_id}": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "photo_blobs": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
               }
             }
           },
@@ -18455,7 +18474,8 @@
       "auth": "session",
       "source": "form",
       "remote": false,
-      "readOnly": false
+      "readOnly": false,
+      "summary": "Update a visit/proposal. Photos: visit[photo_blobs][] and visit[line_items_attributes][<line_item_id>][photo_blobs][] take ActiveStorage signed_ids (use singleops_write_upload_proposal_photos / _line_item_photos, not this tool, to upload files)."
     },
     {
       "id": "get_visits_id",

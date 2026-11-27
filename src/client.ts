@@ -144,6 +144,26 @@ export class SingleOpsClient {
     return { url: url.toString(), init };
   }
 
+  /**
+   * PUT raw bytes to an ActiveStorage direct-upload URL, with exactly the headers the
+   * direct_uploads response named. Session cookies / CSRF go ONLY to our own origin: a
+   * cross-origin target (S3 and friends) is signed by the URL and must never see them.
+   */
+  async putBlob(url: string, headers: Record<string, string>, bytes: Uint8Array): Promise<void> {
+    const target = new URL(url);
+    const own = new URL(this.cfg.baseUrl);
+    const sameOrigin = target.origin === own.origin;
+    const h: Record<string, string> = { ...headers };
+    if (sameOrigin) Object.assign(h, await this.auth.headers("PUT"), headers);
+    const res = await this.throttled(() => fetch(target, { method: "PUT", headers: h, body: Buffer.from(bytes) as unknown as BodyInit, redirect: "manual" }));
+    await res.text();
+    if (res.status === 401 || res.status === 403) {
+      audit({ kind: "auth_failed", route: "put_direct_upload_blob", status: res.status });
+      throw new AuthError(`Direct-upload PUT rejected (HTTP ${res.status}).`);
+    }
+    if (!res.ok) throw new ApiError(`Direct-upload PUT failed: HTTP ${res.status}`, res.status);
+  }
+
   async callRoute(route: Route, args: CallArgs = {}): Promise<CallResult> {
     const isWrite = route.method !== "GET" && !route.readOnly;
     for (let attempt = 0; ; attempt++) {

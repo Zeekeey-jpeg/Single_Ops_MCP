@@ -47,6 +47,10 @@ export interface Config {
   maxWrites: number;
   maxRps: number;
   baseUrl: string;
+  /** Photo uploads refuse any visit whose client is not provably a test client. Default ON; only an explicit "false" lifts it. */
+  photoTestOnly?: boolean;
+  /** Client ids (SINGLEOPS_PHOTO_TEST_CLIENT_IDS, comma list) that count as test clients when the name is not readable. Default empty. */
+  photoTestClientIds?: string[];
 }
 
 export function loadConfig(): Config {
@@ -58,5 +62,7 @@ export function loadConfig(): Config {
     maxWrites: num("SINGLEOPS_MAX_WRITES", 25),
     maxRps: num("SINGLEOPS_MAX_RPS", 1),
     baseUrl: process.env.SINGLEOPS_BASE_URL?.trim() || BASE_URL,
+    photoTestOnly: bool("SINGLEOPS_PHOTO_TEST_ONLY", true),
+    photoTestClientIds: (process.env.SINGLEOPS_PHOTO_TEST_CLIENT_IDS ?? "").split(",").map((x) => x.trim()).filter(Boolean),
   };
 }

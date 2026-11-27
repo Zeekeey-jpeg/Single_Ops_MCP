@@ -25,6 +25,7 @@ import { ApiError, SingleOpsClient, previewRoute, type CallArgs } from "./client
 import { AuthError, SessionAuth } from "./auth.js";
 import { assignToolNames, verbEntity } from "./naming.js";
 import { toMarkdown } from "./format.js";
+import { runPhotoUpload, previewPhotoUpload, MAX_PHOTOS, type PhotoInput, type ImageSpec } from "./photos.js";
 
 export const CHARACTER_LIMIT = 25_000;
 export const SERVICE = "singleops";
@@ -222,6 +223,8 @@ const META: CatalogEntry[] = [
   { name: `${SERVICE}_read_whoami`, route_id: "-", kind: "meta", method: "-", path: "-", gate: "always", description: "Connection status: session presence/expiry and auth scheme (no secret values), gates, write budget, and a live probe of one GET route." },
   { name: `${SERVICE}_call_route`, route_id: "-", kind: "meta", method: "-", path: "-", gate: "same as target", description: "Call any mapped route by tool name or route id. Free-form URLs are not accepted; the target's gates and dry-run apply." },
   { name: `${SERVICE}_read_contract_test`, route_id: "-", kind: "meta", method: "-", path: "-", gate: "always", description: "Replay parameter-free GET routes and diff response keys against the map, to detect SingleOps changing its internal API." },
+  { name: `${SERVICE}_write_upload_proposal_photos`, route_id: "-", kind: "meta", method: "PATCH", path: "/visits/{id}", gate: "SINGLEOPS_ENABLE_WRITE + ZZ-TEST guard", description: "Attach 1..20 images/PDFs to a PROPOSAL (visit) via ActiveStorage direct upload. Dry-run by default; test clients only while SINGLEOPS_PHOTO_TEST_ONLY is on. SingleOps appends; photos are added, never replaced. Removing photos is not supported." },
+  { name: `${SERVICE}_write_upload_line_item_photos`, route_id: "-", kind: "meta", method: "PATCH", path: "/visits/{id}", gate: "SINGLEOPS_ENABLE_WRITE + ZZ-TEST guard", description: "Attach 1..20 images/PDFs to ONE LINE ITEM of a proposal (visit). Dry-run by default; test clients only while SINGLEOPS_PHOTO_TEST_ONLY is on. SingleOps appends; photos are added, never replaced. Removing photos is not supported." },
   { name: `${SERVICE}_read_get_qbo_status`, route_id: "-", kind: "meta", method: "-", path: "-", gate: "always", description: "Report the QuickBooks Online connection settings. Check before any bulk write: writes sync to QuickBooks." },
 ];
 
@@ -363,7 +366,7 @@ export function registerAll(
           writeBudget: { used: state.writesUsed, max: cfg.maxWrites },
           deniedByPolicy: routes.filter((r) => r.policy === "deny").length,
         },
-        tools: { registered: registered + META.length, skippedByGate: skipped },
+        tools: { registered: registered + META.length - (photoToolsOn ? 0 : 2), skippedByGate: skipped },
       };
       const probe = map.routes.find((r) => r.method === "GET" && r.pathParams.length === 0 && r.auth === "session" && r.path.startsWith("/api/"));
       if (probe) {
@@ -431,9 +434,66 @@ export function registerAll(
     },
   );
 
+  // ---- Photo upload tools (write-gated; dry-run default; one live call = one write) ----
+  const photoToolsOn = cfg.enableWrite && routes.some((r) => r.id === "patch_visits_id" && r.policy !== "deny");
+  if (photoToolsOn) {
+    const imageSchema = z.object({
+      path: z.string().optional().describe("Absolute path to a jpg/png/gif/pdf on this machine."),
+      base64: z.string().optional().describe("File bytes, base64 (needs filename)."),
+      filename: z.string().optional(),
+      contentType: z.enum(["image/jpeg", "image/png", "image/gif", "application/pdf"]).optional(),
+    });
+    const common = {
+      visit_id: z.union([z.string().min(1), z.number().int()]).describe("The proposal's VISIT id (not the job id)."),
+      images: z.array(imageSchema).min(1).max(MAX_PHOTOS).describe(`1..${MAX_PHOTOS} files, each {path} or {base64, filename}. 10 MB max each.`),
+      dry_run: z.boolean().optional().describe("Default true: list the requests, send nothing."),
+    };
+    const photoTool = (name: string, title: string, description: string, withLine: boolean) =>
+      server.registerTool(
+        name,
+        {
+          title,
+          description,
+          inputSchema: withLine ? { ...common, line_item_id: z.union([z.string().min(1), z.number().int()]).describe("The proposal line item's id.") } : common,
+          annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+        },
+        async (args: Record<string, unknown>) => {
+          try {
+            const input: PhotoInput = {
+              visitId: args.visit_id as string | number,
+              target: withLine ? { kind: "line_item", lineItemId: String(args.line_item_id) } : { kind: "proposal" },
+              images: args.images as ImageSpec[],
+            };
+            const patch = routes.find((r) => r.id === "patch_visits_id")!;
+            const decision = decideWrite(patch, { pathParams: { id: input.visitId }, dryRun: args.dry_run as boolean | undefined }, cfg, state.writesUsed);
+            if (decision.action === "refuse") return fail(new Error(decision.reason));
+            if (decision.action === "send") {
+              state.writesUsed++; // one upload = one write, counted before sending
+              return ok(await runPhotoUpload(client, input, routes, cfg));
+            }
+            return ok(previewPhotoUpload(input, routes, cfg));
+          } catch (e) {
+            return fail(e);
+          }
+        },
+      );
+    photoTool(
+      `${SERVICE}_write_upload_proposal_photos`,
+      "Attach photos to a proposal",
+      META[4].description + " Flow: direct_uploads -> PUT bytes -> PATCH /visits/{id} visit[photo_blobs][]. WRITES LIVE DATA when dry_run:false. Audited.",
+      false,
+    );
+    photoTool(
+      `${SERVICE}_write_upload_line_item_photos`,
+      "Attach photos to a proposal line item",
+      META[5].description + " Flow: direct_uploads -> PUT bytes -> PATCH /visits/{id} visit[line_items_attributes][<id>][photo_blobs][]. WRITES LIVE DATA when dry_run:false. Audited.",
+      true,
+    );
+  }
+
   server.registerTool(
     `${SERVICE}_read_get_qbo_status`,
-    { title: "QuickBooks connection status", description: META[4].description, inputSchema: {}, annotations: readMeta },
+    { title: "QuickBooks connection status", description: META[6].description, inputSchema: {}, annotations: readMeta },
     async () => {
       const qbo = routes.filter((r) => r.method === "GET" && r.pathParams.length === 0 && /quickbooks|qbo|intuit/i.test(r.path));
       if (!qbo.length) return ok({ status: "unknown", reason: "No QuickBooks routes in the map. Visit Settings → Integrations during capture." });
