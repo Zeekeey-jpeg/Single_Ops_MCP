@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/header.svg" alt="singleops-mcp: your SingleOps account as tools for any MCP client (unofficial)" width="100%">
+</p>
+
 # singleops-mcp-server
 
 An MCP server for [SingleOps](https://www.singleops.com), the field-service platform for tree care, landscaping and green-industry businesses.

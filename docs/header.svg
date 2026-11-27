@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-labelledby="t d">
+  <title id="t">singleops-mcp-server</title>
+  <desc id="d">Unofficial MCP server for SingleOps: clients, jobs, visits, invoices and proposal photos for any MCP client.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1f17"/>
+      <stop offset="0.55" stop-color="#123528"/>
+      <stop offset="1" stop-color="#0d2a3a"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7ee2a8"/>
+      <stop offset="1" stop-color="#2fae6b"/>
+    </linearGradient>
+    <linearGradient id="wire" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2fae6b"/>
+      <stop offset="1" stop-color="#4cc3ff"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity="0.04" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="300" rx="18" fill="url(#bg)"/>
+  <rect width="1200" height="300" rx="18" fill="url(#grid)"/>
+
+  <!-- Tree made of nodes: canopy circles joined like a network -->
+  <g transform="translate(150 150)">
+    <line x1="0" y1="20" x2="0" y2="92" stroke="#8b6a4a" stroke-width="10" stroke-linecap="round"/>
+    <line x1="0" y1="58" x2="-26" y2="34" stroke="#8b6a4a" stroke-width="6" stroke-linecap="round"/>
+    <line x1="0" y1="48" x2="28" y2="22" stroke="#8b6a4a" stroke-width="6" stroke-linecap="round"/>
+    <g stroke="#7ee2a8" stroke-opacity="0.45" stroke-width="2">
+      <line x1="0" y1="-62" x2="-48" y2="-18"/><line x1="0" y1="-62" x2="48" y2="-22"/>
+      <line x1="-48" y1="-18" x2="-26" y2="30"/><line x1="48" y1="-22" x2="28" y2="20"/>
+      <line x1="-48" y1="-18" x2="48" y2="-22"/><line x1="0" y1="-62" x2="0" y2="-4"/>
+      <line x1="-26" y1="30" x2="0" y2="-4"/><line x1="28" y1="20" x2="0" y2="-4"/>
+    </g>
+    <circle cx="0" cy="-62" r="26" fill="url(#leaf)"/>
+    <circle cx="-48" cy="-18" r="24" fill="url(#leaf)"/>
+    <circle cx="48" cy="-22" r="24" fill="url(#leaf)"/>
+    <circle cx="0" cy="-4" r="18" fill="#2fae6b"/>
+    <circle cx="-26" cy="30" r="12" fill="#2fae6b"/>
+    <circle cx="28" cy="20" r="12" fill="#2fae6b"/>
+    <circle cx="0" cy="-62" r="6" fill="#0b1f17"/>
+    <circle cx="-48" cy="-18" r="5" fill="#0b1f17"/>
+    <circle cx="48" cy="-22" r="5" fill="#0b1f17"/>
+  </g>
+
+  <!-- Connector wire from the tree to the plug -->
+  <path d="M235 150 C 270 150, 270 196, 305 196" fill="none" stroke="url(#wire)" stroke-width="4" stroke-linecap="round"/>
+  <g transform="translate(305 182)">
+    <rect width="34" height="28" rx="6" fill="#4cc3ff"/>
+    <rect x="34" y="6" width="12" height="5" rx="2" fill="#4cc3ff"/>
+    <rect x="34" y="17" width="12" height="5" rx="2" fill="#4cc3ff"/>
+  </g>
+
+  <!-- Wordmark -->
+  <g font-family="Segoe UI, -apple-system, Helvetica Neue, Arial, sans-serif">
+    <text x="390" y="132" fill="#ffffff" font-size="62" font-weight="700" letter-spacing="-1">singleops<tspan fill="#7ee2a8">-mcp</tspan></text>
+    <text x="392" y="172" fill="#cfe9dc" font-size="22">Your SingleOps account, as tools for any MCP client</text>
+    <g font-size="15" font-weight="600">
+      <rect x="392" y="198" width="98" height="30" rx="15" fill="#ffffff" fill-opacity="0.08" stroke="#7ee2a8" stroke-opacity="0.5"/>
+      <text x="441" y="218" fill="#cfe9dc" text-anchor="middle">Clients</text>
+      <rect x="500" y="198" width="82" height="30" rx="15" fill="#ffffff" fill-opacity="0.08" stroke="#7ee2a8" stroke-opacity="0.5"/>
+      <text x="541" y="218" fill="#cfe9dc" text-anchor="middle">Jobs</text>
+      <rect x="592" y="198" width="88" height="30" rx="15" fill="#ffffff" fill-opacity="0.08" stroke="#7ee2a8" stroke-opacity="0.5"/>
+      <text x="636" y="218" fill="#cfe9dc" text-anchor="middle">Visits</text>
+      <rect x="690" y="198" width="104" height="30" rx="15" fill="#ffffff" fill-opacity="0.08" stroke="#7ee2a8" stroke-opacity="0.5"/>
+      <text x="742" y="218" fill="#cfe9dc" text-anchor="middle">Invoices</text>
+      <rect x="804" y="198" width="160" height="30" rx="15" fill="#4cc3ff" fill-opacity="0.16" stroke="#4cc3ff"/>
+      <text x="884" y="218" fill="#e6f6ff" text-anchor="middle">Proposal photos</text>
+    </g>
+    <text x="392" y="262" fill="#8fb8a6" font-size="14">stdio · Streamable HTTP · Claude · Cursor · Grok   —   unofficial, not affiliated with SingleOps</text>
+  </g>
+</svg>
